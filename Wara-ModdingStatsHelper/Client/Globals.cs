@@ -1,4 +1,4 @@
-﻿using EFT.InventoryLogic;
+using EFT.InventoryLogic;
 using EFT.UI;
 using System.Collections.Generic;
 
@@ -9,6 +9,9 @@ namespace ShowMeTheStats
         public static bool isWeaponModding = false;
 
         public static Item mod = null;
+
+        // 부품의 툴팁을 띄우는 중인지(다른 툴팁과 가른다)
+        public static bool showingItem = false;
 
         public static List<Slot> allSlots = new List<Slot>();
 

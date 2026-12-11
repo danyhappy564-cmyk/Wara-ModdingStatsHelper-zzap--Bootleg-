@@ -1,4 +1,4 @@
-﻿using EFT.InventoryLogic;
+using EFT.InventoryLogic;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -188,11 +188,12 @@ namespace ShowMeTheStats
             return attributeStringValue;
         }
 
-        public static List<ItemAttribute> GetAllAttributesNotInBlacklist(List<ItemAttribute> attributes)
+        public static List<ItemAttribute> GetAllAttributesNotInBlacklist(Il2CppSystem.Collections.Generic.List<ItemAttribute> attributes)
         {
             List<ItemAttribute> attributesResult = new List<ItemAttribute>();
-            foreach (var attribute in attributes)
+            for (int i = 0; i < attributes.Count; i++)
             {
+                ItemAttribute attribute = attributes[i];
                 if (!Globals.statBlacklist.Any(x => x == attribute.Id.ToString()))
                 {
                     attributesResult.Add(attribute);

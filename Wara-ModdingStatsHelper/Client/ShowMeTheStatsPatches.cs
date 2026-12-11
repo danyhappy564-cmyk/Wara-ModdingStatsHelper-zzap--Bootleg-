@@ -1,4 +1,3 @@
-﻿using SPT.Reflection.Patching;
 using EFT.InventoryLogic;
 using System.Reflection;
 using EFT.UI;
@@ -28,7 +27,15 @@ namespace ShowMeTheStats
             if (Globals.isWeaponModding)
             {
                 Globals.mod = __instance.Item;
+                Globals.showingItem = true;
             }
+        }
+
+        // 이름표·버튼 같은 다른 툴팁에는 스탯을 붙이지 않는다
+        [PatchPostfix]
+        static void Postfix()
+        {
+            Globals.showingItem = false;
         }
     }
 
@@ -46,7 +53,7 @@ namespace ShowMeTheStats
         [PatchPrefix]
         static void Prefix(ref string text, ref float delay, SimpleTooltip __instance)
         {
-            if (Globals.isWeaponModding)
+            if (Globals.isWeaponModding && Globals.showingItem)
             {
                 if (text != "")
                     Globals.lastTooltipText = text;
@@ -56,7 +63,7 @@ namespace ShowMeTheStats
                 {
                     return;
                 }
-                if (Globals.mod.Attributes != null)
+                if (Globals.mod?.Attributes != null)
                 {
                     delay = 0.1f;
 
@@ -66,7 +73,7 @@ namespace ShowMeTheStats
                     string finalString = "";
                     bool isSameStats = true;
 
-                    bool hoveringSlottedMod = Globals.allSlots.Any(a => a.ContainedItem == Globals.mod);
+                    bool hoveringSlottedMod = Globals.allSlots.Any(a => Il2.Same(a.ContainedItem, Globals.mod));
 
                     if (Globals.isKeyPressed && !hoveringSlottedMod)
                     {
@@ -84,15 +91,15 @@ namespace ShowMeTheStats
 
                         foreach (var attribute in attributes)
                         {
-                            if (attribute.Base() != 0)
+                            if (attribute.Base.Invoke() != 0)
                             {
                                 string stringColor = "#ffffff";
-                                string stringValue = attribute.StringValue();
+                                string stringValue = attribute.StringValue.Invoke();
 
                                 string stringDisplayname = AlignTextToWidth(attribute.DisplayName.Trim() + ":");
 
-                                stringValue = AddOperatorToStringValue(attribute.StringValue(), attribute.Base(), false);
-                                stringColor = GetValueColor(attribute.Base(), attribute.LessIsGood, attribute.LabelVariations, false);
+                                stringValue = AddOperatorToStringValue(attribute.StringValue.Invoke(), attribute.Base.Invoke(), false);
+                                stringColor = GetValueColor(attribute.Base.Invoke(), attribute.LessIsGood, attribute.LabelVariations, false);
                                 if (!stringValue.Contains("MOA")) // MOA is annoying to deal with
                                 {
                                     string attributeLine = $"<mspace=0.55em>{stringDisplayname}</mspace><color={stringColor}>{stringValue}</color><br>";
@@ -115,7 +122,7 @@ namespace ShowMeTheStats
 
                         foreach (var slottedAttribute in slottedAttributes)
                         {
-                            if (slottedAttribute.Base() != 0)
+                            if (slottedAttribute.Base.Invoke() != 0)
                             {
                                 //if (slottedAttribute.Id.ToString() == EItemAttributeId.MalfMisfireChance.ToString())
                                 //{
@@ -125,16 +132,16 @@ namespace ShowMeTheStats
                                 string stringDisplayname = AlignTextToWidth(slottedAttribute.DisplayName.Trim() + ":");
                                 ItemAttribute replacingAttribute = replacingAttributes.SingleOrDefault(a => a.Id.ToString() == slottedAttribute.Id.ToString());
 
-                                if (replacingAttribute != null && replacingAttribute.Base() != 0)
+                                if (replacingAttribute != null && replacingAttribute.Base.Invoke() != 0)
                                 {
                                     // check if there's a difference in comparison or same stats
-                                    float substractedBases = slottedAttribute.Base() - replacingAttribute.Base();
+                                    float substractedBases = slottedAttribute.Base.Invoke() - replacingAttribute.Base.Invoke();
                                     bool isZero = Math.Abs(substractedBases) < float.Epsilon;
                                     if (!isZero)
                                     {
                                         // we do the substract stuff here (this is the wrong way to do it. I should use Base(), but w/e.)
 
-                                        string substractedAttributeStringValue = SubstractStringValue(slottedAttribute.StringValue(), replacingAttribute.StringValue());
+                                        string substractedAttributeStringValue = SubstractStringValue(slottedAttribute.StringValue.Invoke(), replacingAttribute.StringValue.Invoke());
 
                                         substractedAttributeStringValue = SpaghettiLastStringValueOperatorCheck(substractedAttributeStringValue, substractedBases);
                                         string stringColor = GetValueColor(substractedBases, slottedAttribute.LessIsGood, slottedAttribute.LabelVariations, true);
@@ -151,8 +158,8 @@ namespace ShowMeTheStats
                                 }
                                 else
                                 {
-                                    string stringValue = AddOperatorToStringValue(slottedAttribute.StringValue(), slottedAttribute.Base(), false);
-                                    string stringColor = GetValueColor(slottedAttribute.Base(), slottedAttribute.LessIsGood, slottedAttribute.LabelVariations, true);
+                                    string stringValue = AddOperatorToStringValue(slottedAttribute.StringValue.Invoke(), slottedAttribute.Base.Invoke(), false);
+                                    string stringColor = GetValueColor(slottedAttribute.Base.Invoke(), slottedAttribute.LessIsGood, slottedAttribute.LabelVariations, true);
                                     // should use reverse bool on AddOperatorToStringValue, but there was a bug IIRC, so I use this patchy method instead
                                     stringValue = ReverseOperator(stringValue);
 
@@ -174,8 +181,8 @@ namespace ShowMeTheStats
                             if (!replacingAttributesDisplayed.Contains(attribute.Id.ToString()))
                             {
                                 string stringDisplayname = AlignTextToWidth(attribute.DisplayName.Trim() + ":");
-                                string stringValue = AddOperatorToStringValue(attribute.StringValue(), attribute.Base(), false);
-                                string stringColor = GetValueColor(attribute.Base(), attribute.LessIsGood, attribute.LabelVariations, false);
+                                string stringValue = AddOperatorToStringValue(attribute.StringValue.Invoke(), attribute.Base.Invoke(), false);
+                                string stringColor = GetValueColor(attribute.Base.Invoke(), attribute.LessIsGood, attribute.LabelVariations, false);
 
                                 if (!stringValue.Contains("MOA")) // MOA is annoying to deal with
                                 {
@@ -233,73 +240,11 @@ namespace ShowMeTheStats
         [PatchPrefix]
         static void Prefix(ModdingScreenSlotView slotView)
         {
-            FieldInfo fieldInfo = SlotField.Get();
-            if (fieldInfo != null)
+            Item fitted = slotView._slot?.ContainedItem;
+            if (fitted != null)
             {
-                Slot slot_0 = fieldInfo.GetValue(slotView) as Slot;
-                if (slot_0 != null && slot_0.ContainedItem != null)
-                {
-                    Globals.dropDownCurrentItem = slot_0.ContainedItem;
-                    //Globals.slotType = slot_0;
-                }
+                Globals.dropDownCurrentItem = fitted;
             }
-        }
-    }
-
-
-    /// <summary>
-    /// Finds the private Slot the drop-down menu was opened on.
-    ///
-    /// The name is <c>slot_0</c>, which de4dot derives from the field's own type rather
-    /// than from anything BSG wrote, so 4.1's deobfuscation pass leaves it alone -
-    /// assembly-tool only renames fields whose names start with one of its obfuscator
-    /// prefixes (Class, GClass, GStruct, method, ...) and "slot" is not one of them.
-    ///
-    /// It is still looked up defensively. The name surviving 4.1 is a property of the
-    /// TOOL, not a promise from BSG, and the previous code simply null-checked the
-    /// lookup and carried on - so the day the field is renamed, comparison mode stops
-    /// working with nothing in the log to say why. Falling back to "the one Slot-typed
-    /// instance field on this type" costs nothing and keeps that from being silent.
-    /// </summary>
-    internal static class SlotField
-    {
-        private static bool _resolved;
-        private static FieldInfo _field;
-
-        internal static FieldInfo Get()
-        {
-            if (_resolved)
-            {
-                return _field;
-            }
-
-            _resolved = true;
-
-            _field = AccessTools.Field(typeof(ModdingScreenSlotView), "slot_0");
-
-            if (_field != null)
-            {
-                return _field;
-            }
-
-            FieldInfo[] candidates = AccessTools.GetDeclaredFields(typeof(ModdingScreenSlotView))
-                .Where(f => !f.IsStatic && f.FieldType == typeof(Slot))
-                .ToArray();
-
-            if (candidates.Length == 1)
-            {
-                _field = candidates[0];
-                ShowMeTheStatsPlugin.Log.LogWarning(
-                    $"ModdingScreenSlotView.slot_0 is gone; using the only Slot field instead: {_field.Name}");
-
-                return _field;
-            }
-
-            ShowMeTheStatsPlugin.Log.LogError(
-                $"No usable Slot field on ModdingScreenSlotView ({candidates.Length} candidates). "
-                + "Stat comparison against the currently fitted mod will not work.");
-
-            return null;
         }
     }
 

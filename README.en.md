@@ -25,74 +25,41 @@
 
 ## Changelog
 
-The full changelog (1 entry) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-001.md`](changelog/CHANGELOG-001.md)). Per-release summaries: [Releases](../../releases).
+The full changelog (2 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-001.md`](changelog/CHANGELOG-001.md)). Per-release summaries: [Releases](../../releases).
 
-# Modding Stats Helper (fork)
+# Modding Stats Helper
 
-> **Original author · Original repository**
-> **wara** / ChooChoo — original project of https://github.com/danyhappy564-cmyk/Wara-ModdingStatsHelper
->
-> This is a **fork** of the original above. Features are unchanged;
-> it was only **ported to build and run on SPT 4.1**.
+Hover a part in the weapon modding screen to see **its stats** in the tooltip and **compare** it with the part you have installed. Better and worse values use different colors.
 
-Hover over a part in the weapon-modding screen to see its stats in a tooltip,
-with colored increases/decreases **compared** to the installed part. `CTRL` toggles stats ↔ comparison view.
+**Current target: SPT 5.0**
 
-Currently targets **SPT 4.1**.
+Original: ChooChoo (wara)
 
----
+## How to use
 
-## Changes in the 4.1 port
+Open a part slot in the weapon modding or preset editing screen and hover a part.
 
-**One type name:** `ItemAttributeClass` → `EFT.InventoryLogic.ItemAttribute`
-
-Renamed during 4.1 client deobfuscation. Cross-checked with two independent sources:
-
-| Source | Result |
+| Action | Shows |
 |---|---|
-| SPT 4.1 wiki `Class_Name_Mappings.md` | `` `ItemAttributeClass` `` → `` `EFT.InventoryLogic.ItemAttribute` `` |
-| assembly-tool `GClass-Mappings.json5` | `GClass3375` → `ItemAttribute` (namespace `EFT.InventoryLogic`) |
+| Hover | Difference to the installed part (`COMPARISON`) |
+| Hover while holding **Left Ctrl** | Stats of that part (`STATS`) |
 
-Other types (`SimpleTooltip`, `GridItemView`, `DropDownMenu`, `ModdingScreenSlotView`,
-`EditBuildScreen`, `MenuTaskBar`, `EEftScreenType`, `EItemAttributeId`,
-`EItemAttributeLabelVariations`) already had real names, so are absent from the rename table and unchanged.
+Parts for an empty slot and the installed part itself have nothing to compare, so they show their stats right away. If nothing differs it shows `SAME STATS`. There are no settings.
 
-**The `slot_0` field is unchanged.** assembly-tool's `ObfuscatedFieldRenamer` only renames
-fields starting with obfuscation prefixes (`Class`, `GClass`, `GStruct`, `method` …);
-`slot` is absent. That is a **tool property**, not a BSG promise, so lookup is now
-defensive: tries `slot_0`, then falls back to the unique instance field of type `Slot`
-in `ModdingScreenSlotView`, with a log. Previously a missing field only triggered
-a `null` check and silent return, leaving no log when comparison stopped working.
+## Install
 
-**Build configuration was also rebuilt:**
+Extract `Wara-ModdingStatsHelper-2.0.0.zip` into the SPT folder. It is a single client plugin.
 
-- Legacy csproj → SDK style; `net471` → `netstandard2.1`
-- Removed all `..\..\..\` relative paths, which only worked with the repository **exactly
-  three levels inside** SPT. Clones elsewhere silently left every reference unresolved
-- Removed `spt-core`: no `SPT.Core` types are used, and the assembly is absent
-  from 4.1 installations
-- Removed `Properties/AssemblyInfo.cs`, moving values into csproj (version `1.1.1` preserved)
-
----
+`BepInEx/plugins/Wara-ModdingStatsHelper.dll`
 
 ## Build
 
 ```
-dotnet build Wara-ModdingStatsHelper.sln
+dotnet build Wara-ModdingStatsHelper.sln -c Release
 ```
 
-Paths use `SptRoot`, default `E:\SPT 4.1`, overridable with `-p:SptRoot=...` or
-the same-named environment variable. Wrong paths explain the cause instead of flooding reference errors:
+Creates `release/Wara-ModdingStatsHelper-<version>.zip`. No game install needed.
 
-```
-error : SptRoot 'D:\wrong' does not look like an SPT install
-        (missing EscapeFromTarkov_Data\Managed\Assembly-CSharp.dll).
-```
+## License
 
-Builds copy directly to `$(SptRoot)\BepInEx\plugins\` and create a distribution zip in `Release\`.
-
-## Installation
-
-Put `Wara-ModdingStatsHelper.dll` in `BepInEx\plugins\`.
-No server component.
-
+See [LICENSE.txt](LICENSE.txt).
