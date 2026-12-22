@@ -33,6 +33,8 @@ Hover a part in the weapon modding screen to see **its stats** in the tooltip an
 
 **Current target: SPT 5.0**
 
+On SPT 4.1, use the [previous release (4.1)](https://github.com/danyhappy564-cmyk/Wara-ModdingStatsHelper-zzap--Bootleg-/releases/tag/4.1). Its source is on the [`4.1` branch](https://github.com/danyhappy564-cmyk/Wara-ModdingStatsHelper-zzap--Bootleg-/tree/refs/heads/4.1).
+
 Original: ChooChoo (wara)
 
 ## How to use
